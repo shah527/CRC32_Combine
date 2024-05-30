@@ -86,7 +86,7 @@ static const uint32 crc32_combine_table[DIM][DIM] = {
 { 0xf7d6deb4, 0x34dcbb29, 0x69b97652, 0xd372eca4, 0x7d94df09, 0xfb29be12, 0x2d227a65, 0x5a44f4ca, 0xb489e994, 0xb262d569, 0xbfb4ac93, 0xa4185f67, 0x9341b88f, 0xfdf2775f, 0x2095e8ff, 0x412bd1fe, 0x8257a3fc, 0xdfde41b9, 0x64cd8533, 0xc99b0a66, 0x4847128d, 0x908e251a, 0xfa6d4c75, 0x2fab9eab, 0x5f573d56, 0xbeae7aac, 0xa62df319, 0x972ae073, 0xf524c6a7, 0x31388b0f, 0x6271161e, 0xc4e22c3c }
 };
 
-static uint32 matrix_times(uint32 *mat, uint32 vec);
+static uint32 matrix_times(const uint32 *mat, uint32 vec);
 uint32 crc32_combine
     (
     uint32              crc1,       
@@ -103,41 +103,33 @@ uint32 crc32_combine
     )
 {
     int n = 0;
-    int i;
-    uint32 even[DIM];
-    
     if (count <= 0)
-            return crc1;
-
-    do {
-        for (i = 0; i < DIM; i++) {
-            even[i] = crc32_combine_table[n][i];
-        }
-
+        return crc1;
+    while (count > 0) {
         if (count & 1)
-            crc1 = matrix_times(even, crc1);
+            crc1 = matrix_times(crc32_combine_table[n], crc1);
         count >>= 1;
-
-        if (count == 0)
-            break;
-
         n++;
-    } while (count != 0);
+    }
 
-    crc1 ^= crc2;
-    return crc1;
+    return crc1 ^ crc2;
 }
 
-static uint32 matrix_times(uint32 *mat, uint32 vec)
+static uint32 matrix_times(const uint32 *mat, uint32 vec)
 {
-    uint32 sum;
-
-    sum = 0;
+    uint32 sum = 0;
     while (vec) {
-        if (vec & 1)
-            sum ^= *mat;
-        vec >>= 1;
-        mat++;
+        if (vec & 1) sum ^= *mat;
+        if (vec & 2) sum ^= *(mat + 1);
+        if (vec & 4) sum ^= *(mat + 2);
+        if (vec & 8) sum ^= *(mat + 3);
+        if (vec & 16) sum ^= *(mat + 4);
+        if (vec & 32) sum ^= *(mat + 5);
+        if (vec & 64) sum ^= *(mat + 6);
+        if (vec & 128) sum ^= *(mat + 7);
+    
+        vec >>= 8;
+        mat += 8;
     }
     return sum;
 }   
